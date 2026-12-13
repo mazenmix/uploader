@@ -28,20 +28,32 @@
     // Drive-style navigation. Each item delegates to the app's existing controls.
     const nav=document.createElement('nav');
     nav.className='drive-nav';
+    nav.setAttribute('aria-label','Drive navigation');
+    const setActive=key=>{
+      $$('.drive-nav-btn',nav).forEach(button=>{
+        const active=button.dataset.driveView===key;
+        button.classList.toggle('active',active);
+        if(active) button.setAttribute('aria-current','page');
+        else button.removeAttribute('aria-current');
+      });
+    };
+    const trashIcon='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>';
     const items=[
-      ['files','▢','My Files',()=>$('.nav-btn[data-topview="files"]')?.click()],
+      ['files','▢','My Drive',()=>$('.nav-btn[data-topview="files"]')?.click()],
       ['shared','♧','Shared',()=>$('.nav-btn[data-topview="shared"]')?.click()],
       ['recent','◷','Recent',()=>$('.side-item[data-category="recent"]')?.click()],
       ['starred','☆','Starred',()=>$('.mx-pinned-filter')?.click()],
-      ['trash','♲','Trash',()=>$('.nav-btn[data-topview="trash"]')?.click()]
+      ['trash',trashIcon,'Trash',()=>$('.nav-btn[data-topview="trash"]')?.click()]
     ];
-    items.forEach(([key,ico,label,action],i)=>{
+    items.forEach(([key,ico,label,action])=>{
       const b=document.createElement('button');
-      b.type='button'; b.className='drive-nav-btn'+(i===0?' active':''); b.dataset.driveView=key;
-      b.innerHTML=`<span class="ico">${ico}</span><span class="txt">${label}</span>`;
-      b.addEventListener('click',()=>{ $$('.drive-nav-btn').forEach(x=>x.classList.toggle('active',x===b)); action(); });
+      b.type='button'; b.className='drive-nav-btn'; b.dataset.driveView=key;
+      b.innerHTML=`<span class="ico" aria-hidden="true">${ico}</span><span class="txt">${label}</span>`;
+      b.setAttribute('aria-label',label);
+      b.addEventListener('click',()=>{ setActive(key); action(); });
       nav.appendChild(b);
     });
+    setActive('files');
     dropZone?.insertAdjacentElement('afterend',nav);
 
     // Storage summary at the bottom of the sidebar mirrors the live top meter.
@@ -122,7 +134,7 @@
       else if(t.matches('[data-topview="trash"]'))key='trash';
       else if(t.matches('[data-category="recent"]'))key='recent';
       else if(t.matches('.mx-pinned-filter'))key='starred';
-      $$('.drive-nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.driveView===key));
+      setActive(key);
     });
 
     // New Folder remains available as a clean keyboard shortcut: Ctrl/Cmd + Shift + N.
