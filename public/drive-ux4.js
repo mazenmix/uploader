@@ -57,41 +57,61 @@
     if(filterBar && !$('.drive-filter-dropdown')){
       const wrap=document.createElement('div');
       wrap.className='drive-filter-dropdown';
-      wrap.innerHTML=`<button type="button" class="drive-filter-trigger" aria-expanded="false"><span>Type</span><span class="chev">▼</span></button><div class="drive-filter-menu" role="menu"></div>`;
+      wrap.innerHTML=`<button type="button" class="drive-filter-trigger" aria-controls="driveFilterMenu" aria-expanded="false"><span>Type</span><span class="chev" aria-hidden="true">▼</span></button><div id="driveFilterMenu" class="drive-filter-menu" role="group" aria-label="File type"></div>`;
       filterBar.insertAdjacentElement('afterend',wrap);
       const menu=$('.drive-filter-menu',wrap), trigger=$('.drive-filter-trigger',wrap);
       const options=[
         ['all','All'],['pinned','Pinned'],['images','Images'],['videos','Videos'],['audio','Audio'],['documents','Documents'],['apps','Apps'],['other','Other']
       ];
+      const setOpen=(open)=>{
+        wrap.classList.toggle('open',open);
+        trigger.setAttribute('aria-expanded',String(open));
+      };
+      const markOption=(key)=>{
+        $$('.drive-filter-option',menu).forEach(button=>{
+          const active=button.dataset.key===key;
+          button.classList.toggle('active',active);
+          button.setAttribute('aria-pressed',String(active));
+        });
+      };
       const select=(key)=>{
         if(key==='pinned') $('.mx-pinned-filter')?.click();
         else $(`.filter[data-filter="${key}"]`)?.click();
-        $$('.drive-filter-option',menu).forEach(b=>b.classList.toggle('active',b.dataset.key===key));
-        wrap.classList.remove('open'); trigger.setAttribute('aria-expanded','false');
+        markOption(key);
+        setOpen(false);
+        trigger.focus({preventScroll:true});
       };
       for(const [key,label] of options){
         const b=document.createElement('button');
-        b.type='button'; b.className='drive-filter-option'+(key==='all'?' active':''); b.dataset.key=key;
-        b.innerHTML=`<span>${label}</span><span class="tick">✓</span>`;
+        b.type='button'; b.className='drive-filter-option'; b.dataset.key=key;
+        b.innerHTML=`<span>${label}</span><span class="tick" aria-hidden="true">✓</span>`;
         b.addEventListener('click',()=>select(key));
         menu.appendChild(b);
       }
-      trigger.addEventListener('click',e=>{
-        e.stopPropagation();
-        const open=!wrap.classList.contains('open');
-        wrap.classList.toggle('open',open); trigger.setAttribute('aria-expanded',String(open));
+      markOption('all');
+      trigger.addEventListener('click',()=>setOpen(!wrap.classList.contains('open')));
+      wrap.addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&wrap.classList.contains('open')){
+          setOpen(false);
+          trigger.focus({preventScroll:true});
+        }
       });
       document.addEventListener('click',e=>{
-        if(!wrap.contains(e.target)){wrap.classList.remove('open');trigger.setAttribute('aria-expanded','false')}
+        if(!wrap.contains(e.target)) setOpen(false);
+        if(e.target.closest?.('[data-topview]')) markOption('all');
       });
       document.addEventListener('click',e=>{
         const f=e.target.closest?.('.filter');
         if(!f)return;
         let key=f.dataset.filter||'';
         if(f.classList.contains('mx-pinned-filter'))key='pinned';
-        if(key) $$('.drive-filter-option',menu).forEach(b=>b.classList.toggle('active',b.dataset.key===key));
+        if(key) markOption(key);
       },true);
     }
+
+    document.addEventListener('click',e=>{
+      if(e.target.closest?.('.drive-nav-btn')&&window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0,0);
+    });
 
     // Clicking blank space anywhere outside the drawer closes it.
     document.addEventListener('click',e=>{
