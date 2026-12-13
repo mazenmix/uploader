@@ -12,6 +12,7 @@
 
 /* Sidebar like Google Drive: navigation first, folders beneath it. */
 .sidebar{
+  display:block!important;
   width:100%!important;
   overflow-x:hidden!important;
   box-sizing:border-box!important;
