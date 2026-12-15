@@ -53,11 +53,21 @@
     renameNav();
     setTimeout(renameNav,100);
 
+    const mobile=matchMedia('(max-width: 760px)');
+    const search=$('.global-search'), searchHome=search?.parentElement, head=$('.content-head');
+    const placeSearch=()=>{
+      if(!search||!searchHome||!head)return;
+      if(mobile.matches)head.before(search);
+      else searchHome.prepend(search);
+    };
+    placeSearch();
+    mobile.addEventListener('change',placeSearch);
+
     // Compact Type dropdown replaces the row of category pills.
     if(filterBar && !$('.drive-filter-dropdown')){
       const wrap=document.createElement('div');
       wrap.className='drive-filter-dropdown';
-      wrap.innerHTML=`<button type="button" class="drive-filter-trigger" aria-controls="driveFilterMenu" aria-expanded="false"><span>Type</span><span class="chev" aria-hidden="true">▼</span></button><div id="driveFilterMenu" class="drive-filter-menu" role="group" aria-label="File type"></div>`;
+      wrap.innerHTML=`<button type="button" class="drive-filter-trigger" aria-controls="driveFilterMenu" aria-expanded="false"><span>Filter &amp; sort</span><span class="chev" aria-hidden="true">▼</span></button><div id="driveFilterMenu" class="drive-filter-menu" role="group" aria-label="File type"></div>`;
       filterBar.insertAdjacentElement('afterend',wrap);
       const menu=$('.drive-filter-menu',wrap), trigger=$('.drive-filter-trigger',wrap);
       const options=[
@@ -87,6 +97,13 @@
         b.innerHTML=`<span>${label}</span><span class="tick" aria-hidden="true">✓</span>`;
         b.addEventListener('click',()=>select(key));
         menu.appendChild(b);
+      }
+      const sort=$('#sortSelect');
+      if(sort){
+        const sortLabel=document.createElement('label');
+        sortLabel.className='drive-sort-field';
+        sortLabel.append('Sort by',sort);
+        menu.appendChild(sortLabel);
       }
       markOption('all');
       trigger.addEventListener('click',()=>setOpen(!wrap.classList.contains('open')));

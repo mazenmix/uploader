@@ -111,3 +111,58 @@
     -webkit-tap-highlight-color:transparent;
   }
 }
+
+
+/* File list actions and mobile controls */
+.drive-files-heading {display:none!important}
+.content-area .content-head>div:first-child {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;width:100%;gap:10px 12px;
+}
+.content-head .drive-filter-dropdown {justify-self:end}
+.drive-sort-field {display:grid;gap:6px;padding:9px 8px 4px;color:#aab9c8;font-size:12px;border-top:1px solid #293641}
+.drive-sort-field #sortSelect {display:block!important;width:100%;min-width:0;max-width:none}
+.file-main .file-copy {min-width:0}
+.file-main .drive-file-open {
+  display:block;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  text-align:start;background:none;border:0;padding:0;margin:0;font:inherit;cursor:pointer;
+}
+.file-main .drive-file-open:is(:focus-visible,:hover) {text-decoration:underline}
+.drive-mobile-meta {display:none;color:#a3b0bd;font-size:11px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-actions .drive-row-more {font-size:20px!important;line-height:1!important}
+.drive-file-options h2 {margin:0 32px 6px 0;font-size:19px}
+.drive-file-options p {margin:0 0 14px;overflow-wrap:anywhere;color:#a3b0bd}
+.drive-file-options-list {display:grid;gap:4px}
+.drive-file-options-list button {
+  text-align:start;border:0;border-radius:8px;color:#e9eef4;background:#17222c;padding:10px 12px;cursor:pointer;
+}
+.drive-file-options-list button:is(:hover,:focus-visible) {background:#253543}
+.drive-file-options-list [data-file-option="trash"] {color:#ff8994}
+.drive-upload-retry {margin-top:8px;padding:5px 10px;border:1px solid #8a5628;border-radius:7px;color:#ffba74;background:#201a16;cursor:pointer}
+@media(max-width:760px){
+  .content-area>.global-search {
+    display:flex!important;width:100%!important;min-width:0!important;height:42px!important;
+    margin:0 0 10px!important;align-items:center!important;
+  }
+  .drive-mobile-meta {display:block}
+  #fileList .file-actions .drive-row-more {display:grid!important;width:40px!important;height:40px!important;flex:0 0 40px!important}
+  #fileList .file-actions .drive-row-download {display:none!important}
+  #dropZone .primary.huge {
+    font-size:11px!important;line-height:1!important;display:grid!important;
+    gap:2px!important;align-content:center!important;justify-items:center!important;
+  }
+  #dropZone .primary.huge::before {font-size:16px!important}
+}
+
+@media(min-width:761px){
+  .drive-filter-dropdown .drive-filter-menu {left:auto!important;right:0!important}
+  #filterBar[hidden] + .drive-filter-dropdown {display:inline-block!important}
+}
+@media(max-width:760px){
+  #filterBar[hidden] + .drive-filter-dropdown {display:contents!important}
+}
+#filterBar[hidden] + .drive-filter-dropdown .drive-filter-option {display:none!important}
+.content-area:has(#activityView:not([hidden])) .drive-filter-dropdown {display:none!important}
+.file-row .file-icon[data-kind="apps"] {color:#ffc17c!important}
+.file-row .file-icon[data-kind="audio"] {color:#87ddbc!important}
+.file-row .file-icon[data-kind="documents"] {color:#9fc8f7!important}
+.file-row .file-icon[data-kind="other"] {color:#c7b5f5!important}

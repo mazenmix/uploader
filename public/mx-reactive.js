@@ -161,7 +161,7 @@
     const row=event.target.closest?.('.file-row[data-id]');
     if(row&&!event.target.closest?.('.select-box')){
       const action=event.target.closest?.('[data-action]')?.dataset.action||'';
-      if(!['trash','restore','purge','copy','share','qr','download'].includes(action)){
+      if(!['trash','restore','purge','copy','share','qr','download','more'].includes(action)){
         detailId=row.dataset.id||'';
         detailName=row.querySelector('.file-name')?.textContent?.trim()||'';
       }
