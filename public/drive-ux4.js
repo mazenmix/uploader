@@ -67,7 +67,7 @@
     if(filterBar && !$('.drive-filter-dropdown')){
       const wrap=document.createElement('div');
       wrap.className='drive-filter-dropdown';
-      wrap.innerHTML=`<button type="button" class="drive-filter-trigger" aria-controls="driveFilterMenu" aria-expanded="false"><span>Filter &amp; sort</span><span class="chev" aria-hidden="true">▼</span></button><div id="driveFilterMenu" class="drive-filter-menu" role="group" aria-label="File type"></div>`;
+      wrap.innerHTML=`<button type="button" class="drive-filter-trigger" aria-controls="driveFilterMenu" aria-expanded="false"><span>Filter &amp; sort</span><svg class="chev" aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="driveFilterMenu" class="drive-filter-menu" role="group" aria-label="Filter and sort files"><div class="drive-menu-caption">File type</div></div>`;
       filterBar.insertAdjacentElement('afterend',wrap);
       const menu=$('.drive-filter-menu',wrap), trigger=$('.drive-filter-trigger',wrap);
       const options=[
@@ -106,7 +106,11 @@
         menu.appendChild(sortLabel);
       }
       markOption('all');
-      trigger.addEventListener('click',()=>setOpen(!wrap.classList.contains('open')));
+      trigger.addEventListener('click',event=>{
+        const open=!wrap.classList.contains('open');
+        setOpen(open);
+        if(open&&event.detail===0)$$('button,select',menu).find(control=>control.getClientRects().length)?.focus();
+      });
       wrap.addEventListener('keydown',e=>{
         if(e.key==='Escape'&&wrap.classList.contains('open')){
           setOpen(false);

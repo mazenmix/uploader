@@ -72,7 +72,7 @@ addPinnedFilter();
 
 function rowHtml(file,mode){
   const marker=mode==='recent'?'<span class="mx-recent-mark">Recent</span>':'';
-  return`<div class="file-row" data-id="${esc(file.id)}" data-mx-custom="${esc(mode)}"><input class="select-box" type="checkbox" hidden><div class="file-main"><div class="file-icon">${iconFor(file)}</div><div class="file-copy"><div class="file-name">${esc(file.name)}</div><div class="file-sub">${esc(extOf(file.name).toUpperCase()||'FILE')}${marker}</div></div></div><div class="file-size">${formatBytes(Number(file.size)||0)}</div><div class="file-date">${formatDate(file.uploaded)}</div><div class="file-downloads">${Number(file.downloads||0)} ↓</div><div class="file-actions"><button class="icon-btn" data-action="preview" title="Preview">◉</button><button class="icon-btn" data-action="download" title="Download">⇩</button><button class="icon-btn" data-action="copy" title="Copy link">🔗</button><button class="icon-btn" data-action="share" title="Share">⌯</button><button class="icon-btn" data-action="qr" title="QR code">▦</button><button class="icon-btn" data-action="edit" title="Details">✎</button><button class="icon-btn" data-action="trash" title="Delete">•••</button></div></div>`
+  return`<div class="file-row" data-id="${esc(file.id)}" data-mx-custom="${esc(mode)}"><input class="select-box" type="checkbox" hidden><div class="file-main"><div class="file-icon">${iconFor(file)}</div><div class="file-copy"><div class="file-name">${esc(file.name)}</div><div class="file-sub">${esc(extOf(file.name).toUpperCase()||'FILE')}${marker}</div></div></div><div class="file-size">${formatBytes(Number(file.size)||0)}</div><div class="file-date">${formatDate(file.uploaded)}</div><div class="file-downloads">${Number(file.downloads||0)} ↓</div><div class="file-actions"><button type="button" class="icon-btn drive-row-download" data-action="download" aria-label="Download">⇩</button><button type="button" class="icon-btn drive-row-more" data-action="more" aria-label="File actions">⋯</button></div></div>`
 }
 function customFiles(mode){
   const all=[...filesMap.values()];
@@ -208,20 +208,72 @@ document.addEventListener('click',event=>{
 },true);
 
 /* Temporary share links — 1h / 24h / 7d / never. */
-const shareMenu=document.createElement('div');shareMenu.className='mx-share-menu';shareMenu.innerHTML='<div class="mx-share-title">Share link expires</div><button class="mx-share-option" data-duration="1h"><span>1 hour</span><span>Temporary</span></button><button class="mx-share-option" data-duration="24h"><span>24 hours</span><span>Recommended</span></button><button class="mx-share-option" data-duration="7d"><span>7 days</span><span>Long share</span></button><button class="mx-share-option" data-duration="never"><span>Never</span><span>Permanent</span></button>';document.body.appendChild(shareMenu);
-let shareId='';
-function showShareMenu(target,id){shareId=id;const rect=target.getBoundingClientRect(),w=220,left=Math.max(9,Math.min(innerWidth-w-9,rect.right-w)),estimated=205,top=rect.bottom+7+estimated>innerHeight?Math.max(9,rect.top-estimated-7):rect.bottom+7;shareMenu.style.left=`${left}px`;shareMenu.style.top=`${top}px`;shareMenu.classList.add('open')}
-function closeShareMenu(){shareMenu.classList.remove('open');shareId=''}
+const shareMenu=document.createElement('div');
+shareMenu.className='mx-share-menu';
+shareMenu.id='mxShareMenu';
+shareMenu.hidden=true;
+shareMenu.setAttribute('role','group');
+shareMenu.setAttribute('aria-label','Share link expiration');
+const shareOptions=[['1h','1 hour','Temporary'],['24h','24 hours','Recommended'],['7d','7 days','Extended'],['never','Never','Permanent']];
+shareMenu.innerHTML='<div class="mx-share-title">Share link expires</div>'+shareOptions.map(([duration,label,hint])=>
+  `<button type="button" class="mx-share-option" data-duration="${duration}"><span>${label}</span><span>${hint}</span></button>`).join('');
+document.body.appendChild(shareMenu);
+let shareId='',shareTrigger=null;
+
+function showShareMenu(target,id){
+  closeShareMenu();
+  shareId=id;shareTrigger=target;
+  target.setAttribute('aria-controls',shareMenu.id);
+  target.setAttribute('aria-expanded','true');
+  shareMenu.hidden=false;
+  shareMenu.classList.add('open');
+  const rect=target.getBoundingClientRect(),width=shareMenu.offsetWidth,height=shareMenu.offsetHeight;
+  const inset=8,gap=8;
+  const left=Math.max(inset,Math.min(innerWidth-width-inset,rect.right-width));
+  const preferredTop=rect.bottom+gap+height<=innerHeight-inset?rect.bottom+gap:rect.top-height-gap;
+  shareMenu.style.left=left+'px';
+  shareMenu.style.top=Math.max(inset,Math.min(preferredTop,innerHeight-height-inset))+'px';
+  $('.mx-share-option:not(:disabled)',shareMenu)?.focus({preventScroll:true});
+}
+function closeShareMenu(restoreFocus=false){
+  shareMenu.hidden=true;
+  shareMenu.classList.remove('open');
+  shareTrigger?.setAttribute('aria-expanded','false');
+  if(restoreFocus&&shareTrigger?.isConnected)shareTrigger.focus({preventScroll:true});
+  shareId='';shareTrigger=null;
+}
+document.addEventListener('mx:share-options',event=>{
+  const {id,trigger}=event.detail||{};
+  if(!id||!trigger?.isConnected)return;
+  event.preventDefault();
+  showShareMenu(trigger,id);
+});
 document.addEventListener('click',event=>{
   const share=event.target.closest('[data-action="share"],#shareBtn');if(!share)return;
   const row=share.closest('.file-row')||$('.file-row.selected',fileList);if(!row)return;
-  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();showShareMenu(share,row.dataset.id)
+  event.preventDefault();event.stopPropagation();event.stopImmediatePropagation();
+  if(shareTrigger===share)closeShareMenu(true);else showShareMenu(share,row.dataset.id);
 },true);
 shareMenu.addEventListener('click',async event=>{
-  const option=event.target.closest('[data-duration]');if(!option||!shareId)return;const id=shareId,duration=option.dataset.duration;$$('.mx-share-option',shareMenu).forEach(b=>b.disabled=true);option.querySelector('span:first-child').textContent='Creating…';
-  try{const result=await api('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,duration})});await copyText(result.url);markRecent(id);toast(`${duration==='never'?'Permanent':duration} share link copied`);closeShareMenu()}catch(error){toast(error.message,'error')}finally{shareMenu.innerHTML='<div class="mx-share-title">Share link expires</div><button class="mx-share-option" data-duration="1h"><span>1 hour</span><span>Temporary</span></button><button class="mx-share-option" data-duration="24h"><span>24 hours</span><span>Recommended</span></button><button class="mx-share-option" data-duration="7d"><span>7 days</span><span>Long share</span></button><button class="mx-share-option" data-duration="never"><span>Never</span><span>Permanent</span></button>'}
+  const option=event.target.closest('[data-duration]');if(!option||!shareId||option.disabled)return;
+  const id=shareId,duration=option.dataset.duration,label=option.firstElementChild,original=label.textContent;
+  const buttons=$$('.mx-share-option',shareMenu);
+  buttons.forEach(button=>button.disabled=true);
+  label.textContent='Creating…';
+  try{
+    const result=await api('/api/share',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,duration})});
+    await copyText(result.url);markRecent(id);toast(`${duration==='never'?'Permanent':duration} share link copied`);
+    if(shareId===id)closeShareMenu(true);
+  }catch(error){toast(error.message,'error')}
+  finally{buttons.forEach(button=>button.disabled=false);label.textContent=original;}
 });
-document.addEventListener('pointerdown',event=>{if(!shareMenu.contains(event.target)&&!event.target.closest('[data-action="share"],#shareBtn'))closeShareMenu()});
+document.addEventListener('pointerdown',event=>{
+  if(!shareMenu.hidden&&!shareMenu.contains(event.target)&&!event.target.closest('[data-action="share"],[data-action="more"],#shareBtn'))closeShareMenu();
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&!shareMenu.hidden){event.preventDefault();closeShareMenu(true);}
+});
+window.addEventListener('resize',()=>closeShareMenu());
 
 /* Rich file tooltip without adding permanent UI. */
 const tooltip=document.createElement('div');tooltip.className='mx-file-tooltip';document.body.appendChild(tooltip);
