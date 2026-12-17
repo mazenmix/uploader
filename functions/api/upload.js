@@ -13,7 +13,7 @@ if(request.method==="POST"&&action==="create"){
   do{const page=await env.FILES.list({limit:1000,cursor,include:["httpMetadata","customMetadata"]});objects.push(...page.objects.filter(o=>!isSystemKey(o.key)&&(o.customMetadata?.folder||"")===folder));cursor=page.truncated?page.cursor:undefined;}while(cursor);
   const matches=objects.filter(o=>objectName(o).toLowerCase()===name.toLowerCase()).sort((a,b)=>new Date(b.uploaded)-new Date(a.uploaded));
   if(body.replaceId){
-   existing=matches.find(o=>objectId(o)===body.replaceId);
+   existing=objects.find(o=>objectId(o)===body.replaceId);
    if(!existing||existing.etag!==body.replaceEtag)return json({error:"The existing file changed. Please retry the upload."},409);
   }else if(matches.length){
    const occupied=new Set(objects.map(o=>objectName(o).toLowerCase())),dot=name.lastIndexOf("."),ext=dot>0&&name.length-dot<=40?name.slice(dot):"",stem=ext?name.slice(0,dot):name;
@@ -22,11 +22,11 @@ if(request.method==="POST"&&action==="create"){
   }
  }
  const id=existing?objectId(existing):createId(),key=existing?existing.key:id+"/"+name;
- const customMetadata=existing?{...(existing.customMetadata||{}),originalName:objectName(existing),folder}:{originalName:name,createdAt:new Date().toISOString(),public:"1",folder};
- const upload=await env.FILES.createMultipartUpload(key,{httpMetadata:{...(existing?.httpMetadata||{}),contentType:type},customMetadata});
+ const customMetadata=existing?{...(existing.customMetadata||{}),originalName:body.replaceExplicit===true?name:objectName(existing),folder}:{originalName:name,createdAt:new Date().toISOString(),public:"1",folder};
+ const upload=await env.FILES.createMultipartUpload(key,{httpMetadata:{...(existing?.httpMetadata||{}),contentType:type,cacheControl:"no-store"},customMetadata});
  return json({id,key,uploadId:upload.uploadId,directUrl:url.origin+"/f/"+(customMetadata.alias||id)});
 }
 if(request.method==="PUT"&&action==="part"){const key=url.searchParams.get("key"),uploadId=url.searchParams.get("uploadId"),partNumber=Number(url.searchParams.get("partNumber"));if(!key||!uploadId||!Number.isInteger(partNumber)||partNumber<1||!request.body)return json({error:"Missing upload part parameters."},400);const upload=env.FILES.resumeMultipartUpload(key,uploadId);return json(await upload.uploadPart(partNumber,request.body))}
-if(request.method==="POST"&&action==="complete"){const key=url.searchParams.get("key"),uploadId=url.searchParams.get("uploadId");if(!key||!uploadId)return json({error:"Missing upload completion parameters."},400);const body=await request.json(),parts=Array.isArray(body.parts)?body.parts:[];if(!parts.length)return json({error:"No uploaded parts were supplied."},400);parts.sort((a,b)=>a.partNumber-b.partNumber);const upload=env.FILES.resumeMultipartUpload(key,uploadId),object=await upload.complete(parts),id=key.split("/",1)[0];await addActivity(env.FILES,"file.uploaded",{id,name:key.split("/").slice(1).join("/"),size:object.size});return json({ok:true,id,key:object.key,size:object.size,etag:object.httpEtag,directUrl:`${url.origin}/f/${object.customMetadata?.alias||id}`})}
+if(request.method==="POST"&&action==="complete"){const key=url.searchParams.get("key"),uploadId=url.searchParams.get("uploadId");if(!key||!uploadId)return json({error:"Missing upload completion parameters."},400);const body=await request.json(),parts=Array.isArray(body.parts)?body.parts:[];if(!parts.length)return json({error:"No uploaded parts were supplied."},400);parts.sort((a,b)=>a.partNumber-b.partNumber);if(body.replaceEtag){const current=await env.FILES.head(key);if(!current||current.etag!==body.replaceEtag)return json({error:"The original file changed during upload. Please retry."},409);}const upload=env.FILES.resumeMultipartUpload(key,uploadId),object=await upload.complete(parts),id=key.split("/",1)[0];await addActivity(env.FILES,"file.uploaded",{id,name:key.split("/").slice(1).join("/"),size:object.size});return json({ok:true,id,key:object.key,size:object.size,etag:object.httpEtag,directUrl:`${url.origin}/f/${object.customMetadata?.alias||id}`})}
 if(request.method==="DELETE"&&action==="abort"){const key=url.searchParams.get("key"),uploadId=url.searchParams.get("uploadId");if(!key||!uploadId)return json({error:"Missing abort parameters."},400);await env.FILES.resumeMultipartUpload(key,uploadId).abort();return new Response(null,{status:204})}
 return json({error:"Unsupported upload action."},405)}catch(error){return json({error:error?.message||String(error)},500)}}
