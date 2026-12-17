@@ -9,19 +9,19 @@
   "theme_color": "#030b1c",
   "icons": [
     {
-      "src": "/mx-drive-192.png?v=20261218-folder-final",
+      "src": "/mx-drive-192-final.png?v=20261218-home-final",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/mx-drive-512.png?v=20261218-folder-final",
+      "src": "/mx-drive-512-final.png?v=20261218-home-final",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/mx-drive-maskable.png?v=20261218-folder-final",
+      "src": "/mx-drive-maskable-final.png?v=20261218-home-final",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
